@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CANONICAL } from '../../canonical';
+import { T3CODE_REGISTRY } from '../../effect/services';
 import { useCopy } from '../../hooks/useCopy';
 import { digest } from '../../lib/digest';
 import { shortDigest, todayISO } from '../../lib/format';
@@ -74,7 +75,7 @@ export function DiffPage({ draft, setPolicy, dirty, issues }: Props) {
 
   const semantic = useMemo(() => diffPolicies(CANONICAL.policy, draft), [draft]);
   const bundle = useMemo(
-    () => exportPolicyBundle({ current: CANONICAL.policy, candidate: draft, digest: hash, currentDocument: CANONICAL.policyDocument, registry: CANONICAL.registry }),
+    () => exportPolicyBundle({ current: CANONICAL.policy, candidate: draft, digest: hash, currentDocument: CANONICAL.policyDocument, registry: T3CODE_REGISTRY }),
     [draft, hash],
   );
   const lines = useMemo(() => lineDiff(renderPolicyLines(CANONICAL.policy, { foldBindings: true }), renderPolicyLines(draft, { foldBindings: true })), [draft]);

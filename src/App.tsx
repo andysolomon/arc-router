@@ -19,13 +19,28 @@ function initialTab(): Tab {
   const stored = getItem(KEYS.tab);
   // 'router' was the pre-control-plane name of the policy editor.
   if (stored === 'router') return 'studio';
-  return TABS.includes(stored as Tab) ? (stored as Tab) : 'bench';
+  return TABS.includes(stored as Tab) ? (stored as Tab) : 'studio';
 }
 
 export default function App() {
   const [tab, setTabState] = useState<Tab>(initialTab);
   const { theme, toggle } = useTheme();
-  const { policy, setPolicy, reset, dirty, issues, invalid, staleDraftDropped } = usePolicy();
+  const {
+    policy,
+    setPolicy,
+    reset,
+    dirty,
+    issues,
+    invalid,
+    staleDraftDropped,
+    canUndo,
+    canRedo,
+    diffCount,
+    usage,
+    lastAction,
+    lastError,
+    actions,
+  } = usePolicy();
   const traces = useTraces();
 
   const setTab = useCallback((next: Tab) => {
@@ -42,7 +57,23 @@ export default function App() {
         </div>
       )}
       {tab === 'bench' && <BenchPage policy={policy} theme={theme} />}
-      {tab === 'studio' && <StudioPage policy={policy} setPolicy={setPolicy} reset={reset} dirty={dirty} issues={issues} staleDraftDropped={staleDraftDropped} />}
+      {tab === 'studio' && (
+        <StudioPage
+          policy={policy}
+          actions={actions}
+          reset={reset}
+          dirty={dirty}
+          issues={issues}
+          staleDraftDropped={staleDraftDropped}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          diffCount={diffCount}
+          usage={usage}
+          lastAction={lastAction}
+          lastError={lastError}
+          onOpenDiff={() => setTab('diff')}
+        />
+      )}
       {tab === 'simulator' && <SimulatorPage draft={policy} dirty={dirty} />}
       {tab === 'traces' && <TracesPage traces={traces} />}
       {tab === 'replay' && <ReplayPage traces={traces} draft={policy} dirty={dirty} />}
