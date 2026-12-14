@@ -1,73 +1,133 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CANONICAL } from '../canonical';
-import {
-  clonePolicy,
-  policiesEqual,
-  validatePolicy,
-  policyHasErrors,
-  type PolicyIssue,
-  type RoutingPolicy,
-} from '../routing-core/index';
-import { getItem, KEYS, removeItem, setItem } from '../lib/storage';
-
-interface Draft {
-  canonicalDigest: string;
-  policy: RoutingPolicy;
-}
-
-function isDraft(value: unknown): value is Draft {
-  if (!value || typeof value !== 'object') return false;
-  const draft = value as Partial<Draft>;
-  return typeof draft.canonicalDigest === 'string' && !!draft.policy && typeof draft.policy === 'object' && typeof (draft.policy as RoutingPolicy).label === 'string';
-}
-
-/** A draft is only reusable against the canonical policy it was edited from. */
-function loadDraft(): { policy: RoutingPolicy; staleDraftDropped: boolean } {
-  try {
-    const parsed: unknown = JSON.parse(getItem(KEYS.policy) ?? 'null');
-    if (isDraft(parsed)) {
-      if (parsed.canonicalDigest === CANONICAL.source.digest) return { policy: parsed.policy, staleDraftDropped: false };
-      removeItem(KEYS.policy);
-      return { policy: clonePolicy(CANONICAL.policy), staleDraftDropped: true };
-    }
-  } catch {
-    /* corrupt or missing */
-  }
-  return { policy: clonePolicy(CANONICAL.policy), staleDraftDropped: false };
-}
+import { Effect } from 'effect';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { PolicyStore } from '../effect/policy-store';
+import { getPolicySnapshot, runPolicyEffect, subscribePolicyStore } from '../effect/runtime';
+import type { ChainRef, Effort, ParentDefault, RoutingPolicy } from '../routing-core/index';
 
 export type PolicyUpdater = (fn: (draft: RoutingPolicy) => RoutingPolicy) => void;
 
+export interface PolicyActions {
+  readonly reorderRung: (chainRef: ChainRef, fromIndex: number, insertIndex: number) => void;
+  readonly transferRung: (input: {
+    readonly fromChain: ChainRef;
+    readonly fromIndex: number;
+    readonly toChain: ChainRef;
+    readonly insertIndex: number;
+    readonly mode?: 'move' | 'copy';
+  }) => void;
+  readonly dropFromPalette: (input: {
+    readonly stableId: string;
+    readonly effort: Effort;
+    readonly toChain: ChainRef;
+    readonly insertIndex: number;
+  }) => void;
+  readonly dropOnParentDefault: (input: {
+    readonly surface: string;
+    readonly stableId: string;
+    readonly effort?: Effort;
+  }) => void;
+  readonly removeRung: (chainRef: ChainRef, index: number) => void;
+  readonly setRungEffort: (chainRef: ChainRef, index: number, effort: Effort) => void;
+  readonly setParentDefault: (surface: string, parent: ParentDefault) => void;
+  readonly setExcludedModels: (models: string[]) => void;
+  readonly toggleExcludedEffort: (effort: Effort) => void;
+  readonly undo: () => void;
+  readonly redo: () => void;
+  readonly loadT3CodePreset: () => void;
+  readonly copyPolicyBlock: () => void;
+  readonly clearFeedback: () => void;
+}
+
+function withStore<A, E>(
+  fn: (store: typeof PolicyStore.Service) => Effect.Effect<A, E>,
+): Promise<A | null> {
+  return runPolicyEffect(
+    Effect.gen(function* () {
+      const store = yield* PolicyStore;
+      return yield* fn(store);
+    }),
+  );
+}
+
 export function usePolicy() {
-  const [initial] = useState(loadDraft);
-  const [policy, setState] = useState<RoutingPolicy>(initial.policy);
-  const [staleDraftDropped, setStaleDraftDropped] = useState(initial.staleDraftDropped);
+  const snapshot = useSyncExternalStore(subscribePolicyStore, getPolicySnapshot, getPolicySnapshot);
 
   const setPolicy = useCallback<PolicyUpdater>((fn) => {
-    setState((current) => fn(current));
+    void withStore((store) => store.applyEdit('Updated policy', fn));
   }, []);
 
-  useEffect(() => {
-    if (policiesEqual(policy, CANONICAL.policy)) {
-      removeItem(KEYS.policy);
-    } else {
-      setItem(KEYS.policy, JSON.stringify({ canonicalDigest: CANONICAL.source.digest, policy } satisfies Draft));
-    }
-  }, [policy]);
-
   const reset = useCallback(() => {
-    removeItem(KEYS.policy);
-    setState(clonePolicy(CANONICAL.policy));
-    setStaleDraftDropped(false);
+    void withStore((store) => store.reset);
   }, []);
 
   const replace = useCallback((next: RoutingPolicy) => {
-    setState(clonePolicy(next));
+    void withStore((store) => store.replace(next));
   }, []);
 
-  const dirty = useMemo(() => !policiesEqual(policy, CANONICAL.policy), [policy]);
-  const issues = useMemo<PolicyIssue[]>(() => validatePolicy(policy, { registry: CANONICAL.registry }), [policy]);
-  const invalid = useMemo(() => policyHasErrors(issues), [issues]);
+  const actions = useMemo<PolicyActions>(
+    () => ({
+      reorderRung: (chainRef, fromIndex, insertIndex) => {
+        void withStore((store) => store.reorderRung(chainRef, fromIndex, insertIndex));
+      },
+      transferRung: (input) => {
+        void withStore((store) => store.transferRung(input));
+      },
+      dropFromPalette: (input) => {
+        void withStore((store) => store.dropFromPalette(input));
+      },
+      dropOnParentDefault: (input) => {
+        void withStore((store) => store.dropOnParentDefault(input));
+      },
+      removeRung: (chainRef, index) => {
+        void withStore((store) => store.removeRung(chainRef, index));
+      },
+      setRungEffort: (chainRef, index, effort) => {
+        void withStore((store) => store.setRungEffort(chainRef, index, effort));
+      },
+      setParentDefault: (surface, parent) => {
+        void withStore((store) => store.setParentDefault(surface, parent));
+      },
+      setExcludedModels: (models) => {
+        void withStore((store) => store.setExcludedModels(models));
+      },
+      toggleExcludedEffort: (effort) => {
+        void withStore((store) => store.toggleExcludedEffort(effort));
+      },
+      undo: () => {
+        void withStore((store) => store.undo);
+      },
+      redo: () => {
+        void withStore((store) => store.redo);
+      },
+      loadT3CodePreset: () => {
+        void withStore((store) => store.loadT3CodePreset);
+      },
+      copyPolicyBlock: () => {
+        void withStore((store) => store.copyPolicyBlock);
+      },
+      clearFeedback: () => {
+        void withStore((store) => store.clearFeedback);
+      },
+    }),
+    [],
+  );
 
-  return { policy, setPolicy, replace, reset, dirty, issues, invalid, staleDraftDropped };
+  return {
+    policy: snapshot.policy,
+    setPolicy,
+    replace,
+    reset,
+    dirty: snapshot.dirty,
+    issues: [...snapshot.issues],
+    invalid: snapshot.invalid,
+    staleDraftDropped: snapshot.staleDraftDropped,
+    canUndo: snapshot.past.length > 0,
+    canRedo: snapshot.future.length > 0,
+    undoDepth: snapshot.past.length,
+    diffCount: snapshot.diffCount,
+    usage: snapshot.usage,
+    lastAction: snapshot.lastAction,
+    lastError: snapshot.lastError,
+    actions,
+  };
 }
