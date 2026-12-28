@@ -4,7 +4,7 @@ The **control plane** for ARC routing: inspect, simulate, replay, and edit the
 `runner-routing-v4` policy that the [arc-orchestrator](https://github.com/andysolomon/arc-orchestrator)
 runtime executes. Static SPA (Vite, React 18, strict TypeScript, Tailwind CSS v3), no backend.
 
-arc-router never executes models, spawns workers, or authenticates to a provider.
+The app never executes models, spawns workers, or authenticates to a provider.
 It answers *what would ARC do, why, and how would routing change under a
 different policy* — with the same routing functions the runtime runs.
 
@@ -61,6 +61,12 @@ Traces and drafts stay in this browser (IndexedDB / localStorage). A draft is
 keyed to the canonical digest it was edited from and is discarded when the
 canonical policy changes.
 
+## arc-proxy
+
+[`proxy/`](proxy/README.md) is a separate local daemon that applies the policy
+to live Claude Code, Codex, and Chat Completions sessions, one turn at a time.
+The app does not import it, and it is not deployed.
+
 ## Setup
 
 ```sh
@@ -75,7 +81,8 @@ npm run dev                 # http://localhost:5173
 | `npm run build` | Typecheck, then `vite build` → `dist/` |
 | `npm run typecheck` | `tsc -b` |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest: vendored parity, browser safety, control-plane logic |
+| `npm test` | Vitest: vendored parity, browser safety, control-plane logic, proxy |
+| `npm run proxy` | Start arc-proxy on 127.0.0.1:8787 (needs Bun) |
 | `npm run sync:routing-core` | Vendor routing-core and the generated artifacts |
 | `npm run check:routing-core` | Fail if the vendored copy is stale |
 
