@@ -6,6 +6,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { CANONICAL } from '../../canonical';
 import { BENCH } from '../../data/bench';
+import { T3CODE_REGISTRY } from '../../effect/services';
 import { joinBench, usageByBenchKey } from '../../lib/bench-join';
 import type { RoutingPolicy } from '../../routing-core/index';
 import type { Metric, Scale, Theme } from '../../types';
@@ -35,8 +36,8 @@ export function BenchPage({ policy, theme }: Props) {
   const [metric, setMetric] = useState<Metric>('cost');
   const [scale, setScale] = useState<Scale>('linear');
   const [hover, setHoverState] = useState<string | null>(null);
-  const usage = useMemo(() => usageByBenchKey(policy, CANONICAL.registry, BENCH), [policy]);
-  const rows = useMemo(() => joinBench(BENCH, policy, CANONICAL.registry, CANONICAL.snapshot), [policy]);
+  const usage = useMemo(() => usageByBenchKey(policy, T3CODE_REGISTRY, BENCH), [policy]);
+  const rows = useMemo(() => joinBench(BENCH, policy, T3CODE_REGISTRY, CANONICAL.snapshot), [policy]);
 
   const setHover = useCallback((h: string | null) => setHoverState(h), []);
   const clearHover = useCallback(() => setHoverState((h) => (h ? null : h)), []);

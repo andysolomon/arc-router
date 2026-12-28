@@ -17,7 +17,12 @@ import {
 } from '../src/effect/services';
 import { getChain } from '../src/lib/policy-state';
 import {
+  evaluateRouting,
+  exportPolicyBundle,
+  parseCapabilitySnapshot,
+  parsePolicyBlock,
   parseRungId,
+  renderPolicyBlock,
   validatePolicy,
   type ChainRef,
   type ModelDefinition,
@@ -237,19 +242,71 @@ describe('Effect PolicyStore drag-and-drop & history', () => {
 });
 
 describe('T3 Code live catalog & v5 preset', () => {
-  test('T3 Code v5 preset validates cleanly with zero issues and honors effort & tier rules', () => {
+  test('T3 Code v5 preset validates cleanly with zero issues, round-trips arc-model-policy, and honors effort & tier rules', () => {
     const t3Registry = buildT3CodeRegistry(registry);
     const v5 = buildT3CodeV5Policy(doc.policy, registry);
-    const issues = validatePolicy(v5, { registry: t3Registry });
-    expect(issues).toEqual([]);
+    expect(validatePolicy(v5, { registry: t3Registry })).toEqual([]);
+    expect(validatePolicy(doc.policy, { registry: t3Registry })).toEqual([]);
 
-    // Astra and Fable appear only in hard-heavy.
-    for (const [klass, chain] of Object.entries(v5.workloadChains)) {
-      const hasApex = chain.some((r) => r.startsWith('gpt-6.3-astra@') || r.startsWith('fable-5.2@'));
-      expect(hasApex, klass).toBe(klass === 'hard-heavy');
-    }
+    // Rendered arc-model-policy block round-trips cleanly through the strict single-slash parser.
+    const block = renderPolicyBlock(v5);
+    expect(parsePolicyBlock(block)).toEqual(v5);
+    const bundle = exportPolicyBundle({
+      current: doc.policy,
+      candidate: v5,
+      digest: 'test-digest',
+      registry: t3Registry,
+    });
+    expect(bundle.valid).toBe(true);
 
-    // @max is used only on Luna or DeepSeek; no @xhigh anywhere.
+    // High-reasoning enforcement: low, medium, xhigh excluded; @max only on DeepSeek, @none only on Ergo 1.0 / Composer 2.5.
+    expect(v5.excludedEfforts).toEqual(['low', 'medium', 'xhigh']);
+    expect(v5.parentDefaults.pi).toEqual({
+      provider: 'anthropic',
+      model: 'claude-fable-5-2',
+      effort: 'high',
+    });
+    expect(v5.parentDefaults['claude-code']).toEqual({
+      provider: 'anthropic',
+      model: 'claude-fable-5-2',
+      effort: 'high',
+    });
+
+    // Frontier leads & Opus 5.6 swap + Vercel Token Pass emergency tail.
+    expect(v5.phaseChains.explore[0]).toBe('gemini-4-neon@high');
+    expect(v5.phaseChains.research[0]).toBe('fable-5.2@high');
+    expect(v5.phaseChains.plan[0]).toBe('fable-5.2@high');
+    expect(v5.phaseChains.verify[0]).toBe('gpt-6.3-astra@high');
+    expect(v5.phaseChains.deploy[0]).toBe('opus-5.6@high');
+
+    expect(v5.workloadChains['hard-heavy']).toEqual([
+      'fable-5.2@high',
+      'gpt-6.3-astra@high',
+      'opus-5.6@high',
+      'gemini-4-neon@high',
+      'gemini-cli-4-neon@high',
+      'opencode-go-deepseek-v4-flash@max',
+    ]);
+    expect(v5.workloadChains['hard-light'][0]).toBe('gpt-6.3-astra@high');
+    expect(v5.workloadChains['medium-medium'][0]).toBe('gpt-6.3-astra@high');
+    expect(v5.workloadChains['medium-light'][0]).toBe('opus-5.6@high');
+    expect(v5.workloadChains['easy-heavy'][0]).toBe('gemini-4-neon@high');
+    expect(v5.workloadChains['easy-medium'][0]).toBe('opencode-go-deepseek-v4-flash@max');
+    expect(v5.workloadChains['easy-light']).toEqual([
+      'opencode-go-deepseek-v4-flash@max',
+      'cursor-muse-ember-1.1@high',
+    ]);
+
+    expect(v5.emergencyTail).toEqual([
+      'opencode-go-kimi-k3.1-pro@high',
+      'opencode-go-minimax-m4@high',
+      'vercel-tp-glm-5.4@high',
+      'vercel-tp-ergo-1.0@none',
+      'opencode-go-muse-ember-1.1-free@high',
+      'opencode-go-glm-5.3-flash@high',
+      'composer-2.5@none',
+    ]);
+
     const allRungs = [
       ...Object.values(v5.phaseChains).flat(),
       ...Object.values(v5.workloadChains).flat(),
@@ -257,9 +314,39 @@ describe('T3 Code live catalog & v5 preset', () => {
     ];
     for (const rung of allRungs) {
       const parsed = parseRungId(rung)!;
-      expect(parsed.effort).not.toBe('xhigh');
+      expect(v5.excludedEfforts).not.toContain(parsed.effort);
       if (parsed.effort === 'max') {
-        expect(parsed.stableId).toMatch(/luna|deepseek/);
+        expect(parsed.stableId).toMatch(/deepseek/);
+      } else if (parsed.effort === 'none') {
+        expect(['vercel-tp-ergo-1.0', 'composer-2.5']).toContain(parsed.stableId);
+      } else {
+        expect(parsed.effort).toBe('high');
+      }
+    }
+
+    // Every lead rung is runnable under evaluateRouting (not skipped as missing runnable evidence).
+    const rawSnap = JSON.parse(readFileSync(resolve(core, 'capability-snapshot.json'), 'utf8'));
+    const snapParsed = parseCapabilitySnapshot(rawSnap, { entries: t3Registry, nowMs: 0 });
+    expect(snapParsed.ok).toBe(true);
+    if (snapParsed.ok) {
+      const nowMs = Date.parse('2026-12-28T00:00:00Z');
+      const cases: Array<[{ phase: 'explore' | 'verify' | 'deploy' | 'implement'; workloadClass?: 'hard-heavy' | 'medium-light' | 'easy-light' }, string]> = [
+        [{ phase: 'explore' }, 'gemini-4-neon@high'],
+        [{ phase: 'verify' }, 'gpt-6.3-astra@high'],
+        [{ phase: 'deploy' }, 'opus-5.6@high'],
+        [{ phase: 'implement', workloadClass: 'hard-heavy' }, 'fable-5.2@high'],
+        [{ phase: 'implement', workloadClass: 'medium-light' }, 'opus-5.6@high'],
+        [{ phase: 'implement', workloadClass: 'easy-light' }, 'opencode-go-deepseek-v4-flash@max'],
+      ];
+      for (const [ctx, expected] of cases) {
+        const ev = evaluateRouting({
+          policy: v5,
+          registry: t3Registry,
+          snapshot: snapParsed.snapshot,
+          context: { ...ctx, nowMs },
+        });
+        expect(ev.error).toBeNull();
+        expect(ev.traversal?.selected?.rungId).toBe(expected);
       }
     }
   });

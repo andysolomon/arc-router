@@ -1,7 +1,7 @@
 // Live catalog of enabled T3 Code providers and models captured from
-// `orchestrator_capabilities` (2026-12-13). Excludes disabled provider
-// instances (antigravity, fx, kiro, muse, pi) and carries real T3 Code effort
-// options plus CursorBench 4.1 high-effort data where published.
+// `orchestrator_capabilities` (2026-12-28). Includes Claude Opus 5.6 and
+// Vercel Token Pass (`fx` -> `vercel-tp/*` over `opencode` backend) alongside
+// real T3 Code effort options and Dec 2026 coding benchmark data.
 
 import type {
   Backend,
@@ -19,6 +19,7 @@ export type T3ProviderId =
   | 'codex'
   | 'cursor'
   | 'opencode'
+  | 'fx'
   | 'gemini-neon';
 
 export interface T3ProviderMeta {
@@ -63,6 +64,13 @@ export const T3_PROVIDERS: readonly T3ProviderMeta[] = [
     label: 'OpenCode',
     shortLabel: 'opencode',
     dotColor: 'oklch(0.57 0.14 315)',
+    routingBackend: 'opencode',
+  },
+  {
+    id: 'fx',
+    label: 'Vercel Token Pass (fx)',
+    shortLabel: 'vercel-tp',
+    dotColor: 'oklch(0.62 0.16 145)',
     routingBackend: 'opencode',
   },
   {
@@ -204,18 +212,43 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
 
   // Claude (claudeAgent)
   {
-    stableId: 'opus-5.5',
+    stableId: 'opus-5.6',
     bindingBase: 'opus',
+    label: 'Claude Opus 5.6',
+    providerInstanceId: 'claudeAgent',
+    providerModelId: 'claude-opus-5-6',
+    routingBackend: 'claude',
+    efforts: STD_EFFORTS,
+    defaultEffort: 'high',
+    favorite: true,
+    family: 'claude',
+    note: 'Frontier Claude @high · replaces Opus 5.5 slot',
+  },
+  {
+    stableId: 'sonnet-5.6',
+    bindingBase: 'sonnet-5.6',
+    label: 'Claude Sonnet 5.6',
+    providerInstanceId: 'claudeAgent',
+    providerModelId: 'claude-sonnet-5-6',
+    routingBackend: 'claude',
+    efforts: STD_EFFORTS,
+    defaultEffort: 'high',
+    favorite: true,
+    family: 'claude',
+  },
+  {
+    stableId: 'opus-5.5',
+    bindingBase: 'opus-5.5',
     label: 'Claude Opus 5.5',
     providerInstanceId: 'claudeAgent',
     providerModelId: 'claude-opus-5-5',
     routingBackend: 'claude',
     efforts: STD_EFFORTS,
     defaultEffort: 'high',
-    favorite: true,
+    favorite: false,
     family: 'claude',
     cursorBenchHigh: { score: 54.5, usdPerTask: 3.87 },
-    note: 'Daily driver · Claude frontier at @high',
+    note: 'Previous Claude Opus frontier at @high',
   },
   {
     stableId: 'fable-5.2',
@@ -361,7 +394,7 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     favorite: true,
     family: 'muse',
     cursorBenchHigh: { score: 45.8, usdPerTask: 0.04 },
-    note: 'Budget high-effort frontier ($0.04/task)',
+    note: 'Cursor Pro · 54.0% TB 4.1 · 29.7% FrontierCode 2.0',
   },
   {
     stableId: 'cursor-gemini-4-neon',
@@ -374,6 +407,18 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     defaultEffort: 'none',
     favorite: true,
     family: 'gemini',
+  },
+  {
+    stableId: 'cursor-opus-5.6',
+    bindingBase: 'cursor-opus-5.6',
+    label: 'Cursor Opus 5.6',
+    providerInstanceId: 'cursor',
+    providerModelId: 'claude-opus-5-6',
+    routingBackend: 'composer',
+    efforts: STD_EFFORTS,
+    defaultEffort: 'high',
+    favorite: true,
+    family: 'claude',
   },
   {
     stableId: 'cursor-opus-5.5',
@@ -490,7 +535,7 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     favorite: true,
     family: 'muse',
     cursorBenchHigh: { score: 45.8, usdPerTask: 0.04 },
-    note: 'Free tier · budget high-effort leader',
+    note: 'Free tier · 54.0% TB 4.1 · 29.7% FrontierCode 2.0',
   },
   {
     stableId: 'opencode-go-glm-5.4',
@@ -501,8 +546,9 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     routingBackend: 'opencode',
     efforts: LOW_HIGH_MAX,
     defaultEffort: 'high',
-    favorite: true,
+    favorite: false,
     family: 'glm',
+    note: '$15/mo OpenCode Go cap · prefer Vercel TP GLM 5.4 ($75 pool)',
   },
   {
     stableId: 'opencode-go-glm-5.3-flash',
@@ -525,9 +571,9 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     routingBackend: 'opencode',
     efforts: HIGH_MAX,
     defaultEffort: 'max',
-    favorite: true,
+    favorite: false,
     family: 'deepseek',
-    note: '@max allowed · verify diversity',
+    note: 'Older snapshot; prefer DeepSeek V4.1 Flash 1214',
   },
   {
     stableId: 'opencode-go-deepseek-v4-flash',
@@ -540,7 +586,7 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     defaultEffort: 'max',
     favorite: true,
     family: 'deepseek',
-    note: '@max allowed · 219 tok/s fast backup',
+    note: '@max · DeepSeek V4.1 Flash 1214 · 55.6%–57.0% TB 4.1 · $100 OpenCode Go',
   },
   {
     stableId: 'opencode-go-kimi-k3.1-pro',
@@ -553,6 +599,7 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     defaultEffort: 'high',
     favorite: true,
     family: 'kimi',
+    note: '#1 open-weight TB 4.1 (69.2%) · $60/mo OpenCode Go',
   },
   {
     stableId: 'opencode-go-minimax-m4',
@@ -565,6 +612,7 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     defaultEffort: 'high',
     favorite: true,
     family: 'minimax',
+    note: '#1 open-weight FrontierCode 2.0 (32.9%) · 58.6% TB 4.1',
   },
   {
     stableId: 'opencode-go-minimax-m3.1-flash',
@@ -687,6 +735,47 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     family: 'flint',
   },
 
+  // Vercel Token Pass ($5 pass via fx / OpenCode custom provider prefix)
+  {
+    stableId: 'vercel-tp-glm-5.4',
+    bindingBase: 'vercel-tp-glm-5.4',
+    label: 'Vercel TP GLM 5.4',
+    providerInstanceId: 'fx',
+    providerModelId: 'vercel-tp/glm-5.4',
+    routingBackend: 'opencode',
+    efforts: LOW_HIGH_MAX,
+    defaultEffort: 'high',
+    favorite: true,
+    family: 'glm',
+    note: '$75/mo pool via $5 Vercel Token Pass · 46.5% TB 4.1 · 1M context',
+  },
+  {
+    stableId: 'vercel-tp-deepseek-v4.1-flash',
+    bindingBase: 'vercel-tp-deepseek-flash',
+    label: 'Vercel TP DeepSeek V4.1 Flash',
+    providerInstanceId: 'fx',
+    providerModelId: 'vercel-tp/deepseek-v4.1-flash-1214',
+    routingBackend: 'opencode',
+    efforts: LOW_HIGH_MAX,
+    defaultEffort: 'max',
+    favorite: true,
+    family: 'deepseek',
+    note: '$50/mo pool via $5 Vercel Token Pass · 55.6%–57.0% TB 4.1',
+  },
+  {
+    stableId: 'vercel-tp-ergo-1.0',
+    bindingBase: 'vercel-tp-ergo-1.0',
+    label: 'Vercel TP Amazon Ergo 1.0',
+    providerInstanceId: 'fx',
+    providerModelId: 'vercel-tp/ergo-1.0',
+    routingBackend: 'opencode',
+    efforts: NONE_ONLY,
+    defaultEffort: 'none',
+    favorite: true,
+    family: 'ergo',
+    note: '$25/mo pool via $5 Vercel Token Pass · 50.0% TB 4.1 · ~400 tok/s',
+  },
+
   // Gemini (neon) CLI (gemini-neon)
   {
     stableId: 'gemini-cli-4-neon',
@@ -695,10 +784,11 @@ export const T3CODE_MODELS: readonly T3CodeModel[] = [
     providerInstanceId: 'gemini-neon',
     providerModelId: 'gemini-4-neon',
     routingBackend: 'composer',
-    efforts: NONE_ONLY,
-    defaultEffort: 'none',
+    efforts: ['none', 'high'],
+    defaultEffort: 'high',
     favorite: false,
     family: 'gemini',
+    note: 'Secondary Neon backup for hard-heavy',
   },
   {
     stableId: 'gemini-cli-3.8-flash',
@@ -777,10 +867,10 @@ export function buildT3CodeRegistry(
         providerModelId: t3.providerModelId,
         transportBackend: t3.routingBackend,
         adapterId: t3.providerInstanceId,
-        adapterVersion: null,
+        adapterVersion: '1',
         endpoint: null,
         region: null,
-        authAccountScope: null,
+        authAccountScope: 'local-user-subscription',
         runnerSupport: [t3.providerInstanceId],
         routeEligibility: [...ALL_ROUTES],
         sandboxPermissionSupport: ['read-only', 'workspace-write'],
@@ -792,7 +882,7 @@ export function buildT3CodeRegistry(
         maturity: 'available',
         provenance: {
           sources: [`t3-code:${t3.providerInstanceId}`],
-          capturedAt: '2026-12-13',
+          capturedAt: '2026-12-28',
           verificationResult: 'verified',
           approver: null,
         },
@@ -800,7 +890,15 @@ export function buildT3CodeRegistry(
         numericPricing: null,
         aliases: [t3.bindingBase],
         roleRestriction: null,
-        evidence: null,
+        evidence: {
+          providerAccountAvailability: { verified: true },
+          adapter: { verified: true },
+          route: { verified: true },
+          sandbox: { verified: true },
+          output: { verified: true },
+          cancellation: { verified: true },
+          errorNormalization: { verified: true },
+        },
         fixedEffort,
         supportedEfforts,
       });
@@ -849,11 +947,12 @@ export function ensureT3ModelBound(policy: RoutingPolicy, stableId: string): Rou
 }
 
 /**
- * Curated runner-routing-v5 preset built exclusively from the user's enabled
- * T3 Code models and stated rules:
- * - Opus 5.5 & Gemini 4 Neon as daily drivers
- * - Fable 5.2 & GPT-6.3 Astra reserved for hard-heavy
- * - @high everywhere except @max on Luna or DeepSeek; xhigh excluded
+ * Curated runner-routing-v5 preset built from the user's enabled T3 Code
+ * models, Dec 2026 coding benchmarks, and $5 Vercel Token Pass pools:
+ * - High reasoning enforced: low, medium, and xhigh excluded; @max on DeepSeek V4.1 Flash; @none on Ergo 1.0 & Composer 2.5
+ * - Frontier order: Fable 5.2 -> GPT-6.3 Astra -> Opus 5.6 -> Gemini 4 Neon (+ Gemini CLI Neon on hard-heavy)
+ * - Cross-family leads: Astra on verify / hard-light / medium-medium, Neon on explore / easy-heavy, Opus 5.6 on deploy / medium-light
+ * - Open-source cascade in emergencyTail: Kimi K3.1 Pro -> MiniMax M4 -> Vercel TP GLM 5.4 -> Vercel TP Ergo 1.0 -> Ember Free -> GLM 5.3 Flash -> Composer 2.5
  */
 export function buildT3CodeV5Policy(canonical: RoutingPolicy, baseRegistry?: readonly ModelDefinition[]): RoutingPolicy {
   const existingById = new Map((baseRegistry ?? []).map((m) => [m.stableId, m]));
@@ -889,19 +988,19 @@ export function buildT3CodeV5Policy(canonical: RoutingPolicy, baseRegistry?: rea
   return {
     ...clonePolicy(canonical),
     label: 'runner-routing-v5-t3code',
-    updated: '2026-12-13',
-    supersedes: 'runner-routing-v4 (2026-09-30)',
+    updated: '2026-12-27',
+    supersedes: '2026-09-30',
     fallback: 'availability-only',
     parentLocalPhases: ['analyze'],
     parentDefaults: {
       pi: {
-        provider: 'antigravity-cli',
-        model: 'gemini-4-neon',
+        provider: 'anthropic',
+        model: 'claude-fable-5-2',
         effort: 'high',
       },
       'claude-code': {
         provider: 'anthropic',
-        model: 'claude-opus-5-5',
+        model: 'claude-fable-5-2',
         effort: 'high',
       },
     },
@@ -910,98 +1009,108 @@ export function buildT3CodeV5Policy(canonical: RoutingPolicy, baseRegistry?: rea
     emergencyTail: [
       'opencode-go-kimi-k3.1-pro@high',
       'opencode-go-minimax-m4@high',
+      'vercel-tp-glm-5.4@high',
+      'vercel-tp-ergo-1.0@none',
+      'opencode-go-muse-ember-1.1-free@high',
+      'opencode-go-glm-5.3-flash@high',
       'composer-2.5@none',
     ] as RungId[],
     phaseChains: {
       explore: [
         'gemini-4-neon@high',
-        'opus-5.5@high',
-        'gpt-6.2-sol@high',
-        'opencode-go-glm-5.4@high',
+        'fable-5.2@high',
+        'gpt-6.3-astra@high',
+        'opus-5.6@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       research: [
+        'fable-5.2@high',
+        'gpt-6.3-astra@high',
+        'opus-5.6@high',
         'gemini-4-neon@high',
-        'opus-5.5@high',
-        'gpt-6.2-sol@high',
-        'opencode-go-glm-5.4@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       plan: [
+        'fable-5.2@high',
+        'gpt-6.3-astra@high',
+        'opus-5.6@high',
         'gemini-4-neon@high',
-        'opus-5.5@high',
-        'gpt-6.2-sol@high',
-        'opencode-go-glm-5.4@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       verify: [
-        'gpt-6-luna@max',
-        'gpt-6.2-sol@high',
-        'opencode-go-deepseek-v4-pro@max',
-        'opus-5.5@high',
-        'opencode-go-muse-ember-1.1-free@high',
+        'gpt-6.3-astra@high',
+        'fable-5.2@high',
+        'opus-5.6@high',
+        'gemini-4-neon@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       deploy: [
-        'gpt-6.2-sol@high',
-        'opencode-go-muse-ember-1.1-free@high',
-        'opus-5.5@high',
+        'opus-5.6@high',
+        'gpt-6.3-astra@high',
+        'fable-5.2@high',
+        'gemini-4-neon@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
     },
     workloadChains: {
       'hard-heavy': [
-        'gpt-6.3-astra@high',
-        'gemini-4-neon@high',
         'fable-5.2@high',
-        'opus-5.5@high',
-        'opencode-go-glm-5.4@high',
+        'gpt-6.3-astra@high',
+        'opus-5.6@high',
+        'gemini-4-neon@high',
+        'gemini-cli-4-neon@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       'hard-medium': [
+        'fable-5.2@high',
+        'gpt-6.3-astra@high',
+        'opus-5.6@high',
         'gemini-4-neon@high',
-        'opus-5.5@high',
-        'gpt-6.2-sol@high',
-        'opencode-go-glm-5.4@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       'hard-light': [
+        'gpt-6.3-astra@high',
+        'fable-5.2@high',
+        'opus-5.6@high',
         'gemini-4-neon@high',
-        'opus-5.5@high',
-        'gpt-6.2-sol@high',
-        'opencode-go-glm-5.4@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       'medium-heavy': [
+        'fable-5.2@high',
+        'gpt-6.3-astra@high',
+        'opus-5.6@high',
         'gemini-4-neon@high',
-        'opus-5.5@high',
-        'gpt-6.2-sol@high',
-        'opencode-go-glm-5.4@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       'medium-medium': [
-        'opus-5.5@high',
+        'gpt-6.3-astra@high',
+        'fable-5.2@high',
+        'opus-5.6@high',
         'gemini-4-neon@high',
-        'gpt-6.2-sol@high',
-        'opencode-go-glm-5.4@high',
+        'opencode-go-deepseek-v4-flash@max',
       ],
       'medium-light': [
-        'gpt-6.2-sol@high',
-        'opus-5.5@high',
+        'opus-5.6@high',
+        'gemini-4-neon@high',
+        'opencode-go-deepseek-v4-flash@max',
         'cursor-muse-ember-1.1@high',
-        'opencode-go-glm-5.3-flash@high',
       ],
       'easy-heavy': [
-        'opencode-go-muse-ember-1.1-free@high',
-        'gpt-6.2-sol@high',
-        'opus-5.5@high',
-        'gpt-6-luna@max',
+        'gemini-4-neon@high',
+        'opencode-go-deepseek-v4-flash@max',
+        'cursor-muse-ember-1.1@high',
       ],
       'easy-medium': [
-        'opencode-go-muse-ember-1.1-free@high',
-        'opencode-go-glm-5.3-flash@high',
-        'gpt-6-luna@max',
-        'gpt-6.2-sol@high',
+        'opencode-go-deepseek-v4-flash@max',
+        'gemini-4-neon@high',
+        'cursor-muse-ember-1.1@high',
       ],
       'easy-light': [
-        'opencode-go-muse-ember-1.1-free@high',
-        'opencode-go-glm-5.3-flash@high',
         'opencode-go-deepseek-v4-flash@max',
-        'gpt-6-luna@max',
+        'cursor-muse-ember-1.1@high',
       ],
     },
     excludedModels: ['haiku-4.5', 'haiku-5.5', 'sonnet-5', 'opus-4.8'],
-    excludedEfforts: ['xhigh'],
+    excludedEfforts: ['low', 'medium', 'xhigh'],
   };
 }

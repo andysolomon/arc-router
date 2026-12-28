@@ -554,7 +554,7 @@ export const PolicyStoreLive = Layer.effect(
 
     const loadT3CodePreset: Effect.Effect<PolicySnapshot> = commit(
       clonePolicy(engine.t3CodePresetPolicy),
-      'Loaded T3 Code v5 preset (Neon + Opus daily, Astra + Fable hard-heavy)',
+      'Loaded T3 Code v5 preset (Fable 5.2 / Astra / Opus 5.6 / Neon + Vercel Token Pass tail)',
     );
 
     const reset: Effect.Effect<PolicySnapshot> = Effect.gen(function* () {

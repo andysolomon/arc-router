@@ -5,6 +5,7 @@
 
 import { useDeferredValue, useMemo, useState } from 'react';
 import { CANONICAL } from '../../canonical';
+import { T3CODE_REGISTRY } from '../../effect/services';
 import { fmtPct, fmtUsd } from '../../lib/format';
 import type { useTraces } from '../../hooks/useTraces';
 import { groupReplayableTraces, replayTraces, type PolicyMetrics, type ReplayReport, type RoutingPolicy } from '../../routing-core/index';
@@ -38,7 +39,7 @@ export function ReplayPage({ traces, draft, dirty }: Props) {
   const replayable = useMemo(() => groupReplayableTraces(traces.records), [traces.records]);
   const report = useMemo<ReplayReport | null>(() => {
     if (replayable.length === 0) return null;
-    return replayTraces(replayable, { current: CANONICAL.policy, candidate: deferredDraft }, CANONICAL.registry, CANONICAL.snapshot, { nowMs });
+    return replayTraces(replayable, { current: CANONICAL.policy, candidate: deferredDraft }, T3CODE_REGISTRY, CANONICAL.snapshot, { nowMs });
   }, [replayable, deferredDraft, nowMs]);
 
   const rows = useMemo(() => (report ? (changedOnly ? report.rows.filter((row) => row.changed) : report.rows) : []), [report, changedOnly]);

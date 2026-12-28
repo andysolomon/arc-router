@@ -50,7 +50,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-bg font-sans text-[14px] leading-normal text-ink">
-      <Header tab={tab} onTab={setTab} theme={theme} onToggleTheme={toggle} dirty={dirty} invalid={invalid} />
+      <Header
+        tab={tab}
+        onTab={setTab}
+        theme={theme}
+        onToggleTheme={toggle}
+        dirty={dirty}
+        invalid={invalid}
+        policyLabel={policy.label}
+        policyUpdated={policy.updated}
+      />
       {CANONICAL.loadErrors.length > 0 && tab !== 'studio' && (
         <div className="border-b border-warnline bg-del-bg px-4 py-2 text-[12.5px] text-del-ink sm:px-6 lg:px-8">
           Canonical routing artifacts failed validation: {CANONICAL.loadErrors.join('; ')}. Re-run <code className="font-mono">npm run sync:routing-core</code>.

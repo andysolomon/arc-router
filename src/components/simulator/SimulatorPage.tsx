@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CANONICAL } from '../../canonical';
+import { T3CODE_REGISTRY } from '../../effect/services';
 import { contextFromForm, DEFAULT_FORM, EMPTY_EVIDENCE, PRESETS, ALL_BACKENDS, type SimulatorForm } from '../../lib/simulator';
 import { getItem, KEYS, setItem } from '../../lib/storage';
 import { evaluateRouting, explainEvaluation, WORKLOAD_CLASSES, WORKLOAD_PROFILE_THRESHOLDS, type RoutingPolicy, type TaskPhase } from '../../routing-core/index';
@@ -81,8 +82,8 @@ export function SimulatorPage({ draft, dirty }: Props) {
   }, [context]);
   const draftResult = useMemo(() => {
     if (!dirty) return null;
-    const evaluation = evaluateRouting({ policy: draft, registry: CANONICAL.registry, snapshot: CANONICAL.snapshot, context });
-    return { evaluation, explained: explainEvaluation(evaluation, CANONICAL.registry, draft) };
+    const evaluation = evaluateRouting({ policy: draft, registry: T3CODE_REGISTRY, snapshot: CANONICAL.snapshot, context });
+    return { evaluation, explained: explainEvaluation(evaluation, T3CODE_REGISTRY, draft) };
   }, [context, draft, dirty]);
   const differs = draftResult != null && draftResult.evaluation.traversal?.selected?.rungId !== canonical.evaluation.traversal?.selected?.rungId;
   const shown = which === 'draft' && draftResult ? draftResult : canonical;
