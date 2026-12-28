@@ -15,6 +15,7 @@ export const BACKEND_DOT: Record<string, string> = {
   composer: 'oklch(0.6 0.13 160)',
   cursor: 'oklch(0.6 0.13 160)',
   opencode: 'oklch(0.57 0.14 315)',
+  fx: 'oklch(0.62 0.16 145)',
   minimax: 'oklch(0.66 0.13 95)',
   kimi: 'oklch(0.6 0.12 335)',
   'antigravity-cli': 'oklch(0.62 0.17 195)',

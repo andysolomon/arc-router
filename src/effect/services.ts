@@ -150,6 +150,6 @@ export const RoutingEngineLive = makeRoutingEngineLayer({
   canonicalPolicy: CANONICAL.policy,
   defaultPolicy: T3CODE_V5_POLICY,
   t3CodePresetPolicy: T3CODE_V5_POLICY,
-  canonicalDigest: `${CANONICAL.source.digest}:t3code-v1`,
+  canonicalDigest: `${CANONICAL.source.digest}:t3code-v2`,
   registry: T3CODE_REGISTRY,
 });

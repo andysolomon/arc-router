@@ -54,9 +54,11 @@ const SECTIONS: [string, string][] = [
 ];
 
 const PARENT_MODELS = [
+  'anthropic/claude-fable-5-2',
+  'anthropic/claude-opus-5-6',
+  'anthropic/claude-sonnet-5-6',
   'antigravity-cli/gemini-4-neon',
   'anthropic/claude-opus-5-5',
-  'anthropic/claude-fable-5-2',
   'anthropic/claude-sonnet-5-5',
   'openai-codex/gpt-6.3-astra',
   'openai-codex/gpt-6.2-sol',
@@ -154,9 +156,10 @@ function StudioWorkbench({
           </div>
 
           <p className="m-0 max-w-[740px] text-pretty text-[13.5px] text-muted sm:text-[14px]">
-            Built from your 6 enabled T3 Code providers (<span className="font-mono text-[12px]">antigravity-cli</span>,{' '}
+            Built from your 7 enabled T3 Code providers (<span className="font-mono text-[12px]">antigravity-cli</span>,{' '}
             <span className="font-mono text-[12px]">claudeAgent</span>, <span className="font-mono text-[12px]">codex</span>,{' '}
             <span className="font-mono text-[12px]">cursor</span>, <span className="font-mono text-[12px]">opencode</span>,{' '}
+            <span className="font-mono text-[12px]">fx</span>,{' '}
             <span className="font-mono text-[12px]">gemini-neon</span>). Drag models from the palette or between chains; every edit runs through Effect{' '}
             <span className="font-mono text-[12px]">SubscriptionRef</span> with typed validation and undo/redo.
           </p>

@@ -145,7 +145,7 @@ export function ModelPalette({
             ))}
           </div>
           <p className="m-0 text-[11.5px] text-muted">
-            6 enabled T3 Code providers. Drag any model into a matrix cell, phase lane, tail, or parent slot. Hold{' '}
+            7 enabled T3 Code providers. Drag any model into a matrix cell, phase lane, tail, or parent slot. Hold{' '}
             <kbd className="rounded border border-line bg-bg px-1 font-mono text-[10.5px]">Alt</kbd> to copy.
           </p>
         </div>
